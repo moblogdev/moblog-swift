@@ -6,7 +6,7 @@ It is a Swift package. In Xcode, **File › Add Package Dependencies…** with `
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/moblogdev/moblog-swift", from: "0.1.0"),
+    .package(url: "https://github.com/moblogdev/moblog-swift", from: "0.1.1"),
 ],
 targets: [
     .target(name: "Shop", dependencies: [.product(name: "Moblog", package: "moblog-swift")]),

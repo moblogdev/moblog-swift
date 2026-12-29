@@ -115,16 +115,18 @@ final class Sender: @unchecked Sendable {
     }
 
     /// Measures the clock before the first batch of a run: a file's offset is chosen once, so it can't wait for that
-    /// answer. Twice, as the first one opens the connection. What answers for ingest may not say the time: then a batch
-    /// only has when it was sent. False to try again later.
+    /// answer. Twice, as the first one opens the connection. That takes time on the way there alone, so the first
+    /// answer's isn't used: a file that is closed or made before the second one would keep it. What answers for ingest
+    /// may not say the time: then a batch only has when it was sent. False to try again later.
     private func askTime() -> Bool {
-        guard let answer = ask({ try transport.askTime() }) else { return false }
-        if answer.status == 408 || answer.status == 429 || answer.status >= 500 {
-            later(retryAfter(answer))
-            return false
+        let answer = ask(measures: asked > 0, { try transport.askTime() })
+        if let answer, answer.status != 408, answer.status != 429, answer.status < 500 {
+            asked += 1
+            return true
         }
-        asked += 1
-        return true
+        asked = 0 // the connection is gone, or may be by the next try
+        if let answer { later(retryAfter(answer)) }
+        return false
     }
 
     /// Sends a file: true when it is done with, stored or refused for good; false to send it again.
@@ -170,8 +172,9 @@ final class Sender: @unchecked Sendable {
         return Encoder.sending(at: clock.now() - then.millis, Offset(millis: then.millis, roundTrip: max(then.roundTrip, now.roundTrip)))
     }
 
-    /// Makes a request, and measures the clock by it. Nil when there was no answer: `retryAt` is set then.
-    private func ask(_ request: () throws -> Answer) -> Answer? {
+    /// Makes a request, and measures the clock by it if it `measures`. Nil when there was no answer: `retryAt` is set
+    /// then.
+    private func ask(measures: Bool = true, _ request: () throws -> Answer) -> Answer? {
         let sent = time.steady()
         guard let answer = try? request() else {
             later()
@@ -179,7 +182,7 @@ final class Sender: @unchecked Sendable {
             return nil
         }
         heardAt = time.steady()
-        clock.measure(answer.header("Moblog-Time"), sent: sent, got: heardAt)
+        if measures { clock.measure(answer.header("Moblog-Time"), sent: sent, got: heardAt) }
         return answer
     }
 

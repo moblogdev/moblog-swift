@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- When the app was left just as the first events of a launch were being sent, those events could be stored with times that were wrong by up to half of what the connection took to open. Their order was right.
+
 ## 0.1.0
 
 First release.

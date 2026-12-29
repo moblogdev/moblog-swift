@@ -8,7 +8,7 @@ import UIKit
 
 /// What the SDK needs of the phone.
 enum AppleApp {
-    static let version = "0.1.0"
+    static let version = "0.1.1"
     private static let name = "moblog-ios"
 
     /// Nil when the endpoint isn't a URL.
